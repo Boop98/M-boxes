@@ -124,12 +124,12 @@ const BAIT = /\b(claim|visit|reward|rewards|voucher|bonus|gift|airdrop|winner|re
  * status: 'listed' | 'danger' | 'unknown' | 'not-token' | 'error'
  * "listed" means the contract is the one on the list, not that it is a good investment.
  */
-export function classify({ address, name, symbol, decimals, hasCode, error }) {
+export function classify({ address, name, symbol, decimals, hasCode, error, unsafe }) {
   if (known.has(address)) return { status: 'listed', reasons: ['Contract address matches the trusted token list'] };
-  if (error) return { status: 'error', reasons: [`Could not check: ${error}`] };
-  if (!hasCode) return { status: 'not-token', reasons: ['No contract at this address on Polygon'] };
+  if (error && !unsafe) return { status: 'error', reasons: [`Could not check: ${error}`] };
+  if (!hasCode && !unsafe) return { status: 'not-token', reasons: ['No contract at this address on Polygon'] };
 
-  const reasons = [];
+  const reasons = unsafe ? ['Etherscan rates this token unsafe'] : [];
   const label = `${name ?? ''} ${symbol ?? ''}`;
   if (LINK.test(label)) reasons.push('Name contains a web address. Do not visit it');
   if (BAIT.test(label)) reasons.push('Name uses claim/reward bait wording');
@@ -143,8 +143,9 @@ export function classify({ address, name, symbol, decimals, hasCode, error }) {
 
 // ---------- main ----------
 
-/** Check a wallet's listed tokens plus any extra token addresses. wallet may be omitted. */
-export async function checkTokens({ wallet, extra = [] }, opts = {}) {
+/** Check a wallet's listed tokens plus any extra token addresses. wallet may be omitted.
+ * unsafe: addresses that Etherscan rates unsafe, from discoverTokens. */
+export async function checkTokens({ wallet, extra = [], unsafe = [] }, opts = {}) {
   if (wallet && !isAddress(wallet)) throw new Error('Wallet must be a public address: 0x followed by 40 characters');
   if (!wallet && !extra.length) throw new Error('Enter a wallet address or at least one token address');
   extra = [...new Set(extra.map((a) => a.toLowerCase()))].filter((a) => a !== NATIVE);
@@ -170,6 +171,7 @@ export async function checkTokens({ wallet, extra = [] }, opts = {}) {
     const d = decodeUint(dec.value);
     return {
       address,
+      unsafe: unsafe.includes(address),
       name: decodeString(name.value),
       symbol: decodeString(symbol.value),
       decimals: d !== null && d <= 255n ? Number(d) : null,
@@ -216,8 +218,10 @@ export async function discoverTokens(wallet, apiKey, { fetchFn = fetch, limit = 
   const body = await res.json();
   if (!Array.isArray(body.result)) throw new Error(`Etherscan: ${body.result ?? body.message ?? `HTTP ${res.status}`}`);
   if (body.status !== '1' && body.result.length === 0 && !/no transactions/i.test(body.message ?? '')) throw new Error(`Etherscan: ${body.message}`);
+  const contracts = (rows) => [...new Set(rows.map((t) => t.contractAddress).filter(isAddress).map((a) => a.toLowerCase()))];
   return {
-    addresses: [...new Set(body.result.map((t) => t.contractAddress).filter(isAddress).map((a) => a.toLowerCase()))],
+    addresses: contracts(body.result),
+    unsafe: contracts(body.result.filter((t) => t.statusRep === '2')),
     truncated: body.result.length >= limit,
   };
 }

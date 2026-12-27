@@ -21,17 +21,19 @@ $('form').addEventListener('submit', async (event) => {
   $('go').disabled = true;
   $('message').textContent = 'Checking Polygon…';
   const notes = [];
+  let unsafe = [];
   try {
     if (wallet && key) {
       try {
         const found = await discoverTokens(wallet, key);
         addresses.push(...found.addresses);
+        unsafe = found.unsafe;
         if (found.truncated) notes.push('Only the newest 1,000 token transfers were searched.');
       } catch (e) {
         notes.push(`Automatic search failed, so unlisted tokens may be missing. ${e.message}`);
       }
     }
-    const r = await checkTokens({ wallet: wallet || undefined, extra: addresses });
+    const r = await checkTokens({ wallet: wallet || undefined, extra: addresses, unsafe });
     if (r.native) notes.unshift(`POL balance: ${r.native.amount ?? 'lookup failed'}`);
     if (r.failed.length) notes.push(`Incomplete: ${r.failed.length} balance lookups failed. Try again.`);
     if (!r.tokens.length) notes.push(`No balances found among ${r.listedCount} listed tokens.`);

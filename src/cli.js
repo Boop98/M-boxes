@@ -7,6 +7,7 @@ const w = args.indexOf('--wallet');
 const wallet = w >= 0 ? args.splice(w, 2)[1] : undefined;
 const { addresses, invalid } = parseAddresses(args.join(' '));
 
+let unsafe = [];
 try {
   if (w >= 0 && !isAddress(wallet ?? '')) throw new Error('--wallet needs a public address: 0x followed by 40 characters');
   if (invalid.length) throw new Error(`${invalid.length} value(s) are not token addresses. Never enter a private key or seed phrase`);
@@ -14,9 +15,10 @@ try {
   if (wallet && process.env.ETHERSCAN_API_KEY) {
     const found = await discoverTokens(wallet, process.env.ETHERSCAN_API_KEY);
     addresses.push(...found.addresses);
+    unsafe = found.unsafe;
     if (found.truncated) console.log('Note: only the newest 1,000 token transfers were searched.');
   }
-  const r = await checkTokens({ wallet, extra: addresses });
+  const r = await checkTokens({ wallet, extra: addresses, unsafe });
   if (r.native) console.log(`POL (native): ${r.native.amount ?? `lookup failed (${r.native.error})`}`);
   for (const t of r.tokens) {
     console.log(`\n[${LABEL[t.status]}] ${t.symbol ?? '?'} - ${t.name ?? 'no name'}\n  ${t.address}`);

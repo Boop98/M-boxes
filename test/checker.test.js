@@ -16,6 +16,7 @@ test('verdicts', () => {
   assert.equal(verdict('Visit abc-drop.xyz', 'ABC'), 'danger');
   assert.equal(verdict('Claim now', 'QQQ'), 'danger');
   assert.equal(verdict('Some New Project', 'SNPQ'), 'unknown');
+  assert.equal(verdict('Some New Project', 'SNPQ', { unsafe: true }), 'danger');
   assert.equal(verdict(null, null, { hasCode: false }), 'not-token');
   assert.equal(verdict('Cool Cats', 'CATZ', { decimals: null }), 'not-token');
   assert.equal(verdict(null, null, { error: 'timeout' }), 'error');
@@ -57,8 +58,8 @@ test('refuses an endpoint on the wrong network', async () => {
 
 test('Etherscan discovery', async () => {
   const respond = (body) => ({ fetchFn: async () => ({ status: 200, json: async () => body }) });
-  const row = { contractAddress: FAKE };
-  assert.deepEqual(await discoverTokens(WALLET, 'k', respond({ status: '1', message: 'OK', result: [row, row] })), { addresses: [FAKE], truncated: false });
+  const row = { contractAddress: FAKE, statusRep: '2' };
+  assert.deepEqual(await discoverTokens(WALLET, 'k', respond({ status: '1', message: 'OK', result: [row, row] })), { addresses: [FAKE], unsafe: [FAKE], truncated: false });
   assert.deepEqual((await discoverTokens(WALLET, 'k', respond({ status: '0', message: 'No transactions found', result: [] }))).addresses, []);
   await assert.rejects(discoverTokens(WALLET, 'k', respond({ status: '0', message: 'NOTOK', result: 'Invalid API Key' })), /Invalid API Key/);
 });
