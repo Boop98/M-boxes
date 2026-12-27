@@ -117,8 +117,10 @@ for (const t of known.values()) {
   listedNames.set(fold(t.name), t);
 }
 
-const LINK = /https?:|www\.|t\.me|\b[a-z0-9-]+\s*\.\s*(com|org|net|io|xyz|app|site|online|live|pro|vip|top|cc|gg|me|co|fi|finance|claims?|events?|click|link|network|win|gift|lat|us|info)\b/i;
+const LINK = /https?:|www\W|t\.me|\b(t|bit)\.ly\b|discord\W?gg|\b[a-z0-9-]+\s*\.\s*(com|org|net|io|xyz|app|site|online|live|pro|vip|top|cc|gg|me|co|fi|finance|claims?|events?|click|link|network|win|gift|lat|us|info)\b/i;
 const BAIT = /\b(claim|visit|reward|rewards|voucher|bonus|gift|airdrop|winner|redeem|eligible|activate)\b/i;
+// Alphabets used to imitate Latin tickers, and accented letters such as the first one in "ÚSDC".
+const DISGUISE = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Lisu}\p{Script=Khmer}]|[^\p{ASCII}\P{Script=Latin}]/u;
 
 /**
  * status: 'listed' | 'danger' | 'unknown' | 'not-token' | 'error'
@@ -132,6 +134,7 @@ export function classify({ address, name, symbol, decimals, hasCode, error, unsa
   const reasons = unsafe ? ['Etherscan rates this token unsafe'] : [];
   const label = `${name ?? ''} ${symbol ?? ''}`;
   if (LINK.test(label)) reasons.push('Name contains a web address. Do not visit it');
+  if (symbol && DISGUISE.test(symbol)) reasons.push('Symbol uses lookalike or accented letters to imitate another token');
   if (BAIT.test(label)) reasons.push('Name uses claim/reward bait wording');
   const real = (symbol && listedSymbols.get(fold(symbol))) || (name && listedNames.get(fold(name)) && [listedNames.get(fold(name))]);
   if (real) reasons.push(`Same name or symbol as ${real[0].symbol}, but the listed contract is ${real.map((t) => t.address).join(' or ')}`);

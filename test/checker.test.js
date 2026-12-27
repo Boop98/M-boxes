@@ -13,6 +13,10 @@ test('verdicts', () => {
   assert.equal(classify({ address: USDC }).status, 'listed');
   assert.equal(verdict('USD Coin', 'USDC'), 'danger');
   assert.equal(verdict('Anything', 'USD\u0421'), 'danger'); // Cyrillic C
+  assert.equal(verdict('\ua4d1\u0555\ua4e1', '\u04200\ua4e1'), 'danger'); // fake POL
+  assert.equal(verdict('x', '\u00daSD\u0421'), 'danger');
+  assert.equal(verdict('Accrued', 'www`discord`gg/abc'), 'danger');
+  assert.equal(verdict('Token', '\u5e01'), 'unknown'); // ordinary non-Latin symbol
   assert.equal(verdict('Visit abc-drop.xyz', 'ABC'), 'danger');
   assert.equal(verdict('Claim now', 'QQQ'), 'danger');
   assert.equal(verdict('Some New Project', 'SNPQ'), 'unknown');

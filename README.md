@@ -19,7 +19,7 @@ npm run check -- --wallet 0xYourPublicAddress 0xTokenAddress
 | Result | Meaning |
 | --- | --- |
 | Listed | The contract address is on the bundled Uniswap token list. Not a statement about value or safety as an investment. |
-| Likely scam | The name contains a link or claim/reward wording, copies a listed token from a different address, or Etherscan rates the token unsafe (needs an API key). |
+| Likely scam | The name contains a link, claim/reward wording or lookalike letters, copies a listed token from a different address, or Etherscan rates the token unsafe (needs an API key). |
 | Unverified | A token that is not on the list. Compare its address with the project's official site. |
 | Not a token | No contract there, or not a standard ERC-20 (for example an NFT). |
 | Check failed | The network lookup failed. Try again. |
